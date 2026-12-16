@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.9]
+
+- **Send to Claude button over a selection is off by default** (`redzone.selectionButton`). Turn it on in settings or from the Redzone menu.
+- README: the settings table now lists every `redzone.*` setting.
+
 ## [0.1.8]
 
 - Docs: new README with a demo GIF, and the display name is now "Redzone – Review Claude Code Changes".
