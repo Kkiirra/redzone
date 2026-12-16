@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.8]
+
+- Docs: new README with a demo GIF, and the display name is now "Redzone – Review Claude Code Changes".
+
 ## [0.1.7]
 
 - Fix: right after switching git branches, files you had open flashed a green diff for a few seconds (no buttons, nothing in Pending) and it went away by itself, more visibly in big repositories. The files git rewrote waited for the grace period before being taken as the new original, and in the meantime the old branch was still the original. A branch switch is now recognised and the files it rewrote are settled at once; an agent edit made at the same time is still listed.
