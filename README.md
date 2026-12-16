@@ -43,16 +43,27 @@ Everything else is in the command palette under `Redzone:`. If a file isn't show
 
 ## Settings
 
-All settings are under `redzone.*`. The ones you're most likely to change:
+All settings are under `redzone.*`.
 
 | Setting | Default | |
 | --- | --- | --- |
+| `enabled` | `true` | Turn Redzone on or off |
+| `autoStartSession` | `true` | Start a session when a folder is opened |
 | `autoInstallHooks` | `ask` | `ask`, `always` or `never` |
 | `keepOnCommit` | `true` | Files that land in a commit count as kept |
 | `respectGitignore` | `true` | Skip git-ignored files |
 | `excludePatterns` | `node_modules`, `.git`, `dist`, ... | Globs that are never reviewed |
+| `maxFileSize` | `2097152` | Files larger than this (bytes) are not reviewed |
 | `openNextAfterReview` | `false` | Open the next pending file when one is done |
 | `jumpToNextHunk` | `false` | Jump to the next change after Keep / Undo |
+| `inlineDiff` | `true` | Inline diff instead of side-by-side |
+| `diffView` | `always` | `always` shows every opened file in the review view, `off` opens diffs only from the list |
+| `codeLensStyle` | `color` | Keep / Undo buttons as `color` dots or plain `icons` |
+| `selectionButton` | `false` | Show a "Send to Claude" button over selected text |
+| `expandFiles` | `true` | Show each file's changes expanded in the Changes view |
+| `showAcceptedFiles` | `true` | Show Kept / Undone sections in the Changes view |
+| `debounceMs` | `300` | Delay for coalescing file system events |
+| `snapshotMemoryBudget` | `67108864` | Bytes of baseline kept in memory, the rest goes to a temp directory |
 
 ## How it works
 

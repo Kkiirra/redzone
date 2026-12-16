@@ -51,7 +51,7 @@ export const DEFAULT_CONFIG: ReviewConfig = {
   inlineDiff: true,
   diffView: 'always',
   codeLensStyle: 'color',
-  selectionButton: true,
+  selectionButton: false,
 };
 
 export type SessionStatus = 'inactive' | 'starting' | 'active';
