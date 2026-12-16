@@ -1,0 +1,920 @@
+{
+  "name": "redzone",
+  "displayName": "Redzone – Review Claude Code Changes",
+  "description": "Review what Claude changed, before you commit. Native diffs with Keep / Undo per change or per file; your own edits, formatters and git never show up. Does not touch git.",
+  "version": "0.1.7",
+  "publisher": "kiryl-kazlavets",
+  "author": {
+    "name": "Kiryl Kazlavets"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kkiirra/redzone.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Kkiirra/redzone/issues"
+  },
+  "homepage": "https://github.com/Kkiirra/redzone#readme",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "redzone",
+          "title": "Redzone",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "redzone": [
+        {
+          "id": "redzone.changes",
+          "name": "Redzone"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "redzone.changes",
+        "contents": "See what Claude changed before you commit. Keep or Undo each change, right in the editor.\n[Start Review Session](command:redzone.startSession)",
+        "when": "!redzone.sessionActive && !redzone.sessionStarting"
+      },
+      {
+        "view": "redzone.changes",
+        "contents": "Taking a snapshot of the workspace…",
+        "when": "redzone.sessionStarting"
+      }
+    ],
+    "commands": [
+      {
+        "command": "redzone.startSession",
+        "title": "Start Review Session",
+        "category": "Redzone",
+        "icon": "$(play)"
+      },
+      {
+        "command": "redzone.finishSession",
+        "title": "Finish Review Session",
+        "category": "Redzone",
+        "icon": "$(stop-circle)"
+      },
+      {
+        "command": "redzone.resetSession",
+        "title": "Reset Review Session (current files become the baseline)",
+        "category": "Redzone",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "redzone.openDiff",
+        "title": "Open Diff",
+        "category": "Redzone",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "redzone.openVersion",
+        "title": "Open Reviewed Version",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.restoreVersion",
+        "title": "Restore This Version",
+        "category": "Redzone",
+        "icon": "$(history)"
+      },
+      {
+        "command": "redzone.acceptFile",
+        "title": "Keep File",
+        "category": "Redzone",
+        "icon": {
+          "light": "media/icons/accept-file.svg",
+          "dark": "media/icons/accept-file.svg"
+        }
+      },
+      {
+        "command": "redzone.rejectFile",
+        "title": "Undo File",
+        "category": "Redzone",
+        "icon": {
+          "light": "media/icons/reject-file.svg",
+          "dark": "media/icons/reject-file.svg"
+        }
+      },
+      {
+        "command": "redzone.acceptHunk",
+        "title": "Keep Change",
+        "category": "Redzone",
+        "icon": {
+          "light": "media/icons/accept-hunk.svg",
+          "dark": "media/icons/accept-hunk.svg"
+        }
+      },
+      {
+        "command": "redzone.rejectHunk",
+        "title": "Undo Change",
+        "category": "Redzone",
+        "icon": {
+          "light": "media/icons/reject-hunk.svg",
+          "dark": "media/icons/reject-hunk.svg"
+        }
+      },
+      {
+        "command": "redzone.acceptAll",
+        "title": "Keep All",
+        "category": "Redzone",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "redzone.rejectAll",
+        "title": "Undo All",
+        "category": "Redzone",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "redzone.refresh",
+        "title": "Refresh (rescan workspace)",
+        "category": "Redzone",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "redzone.showLog",
+        "title": "Show Log",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.clearLog",
+        "title": "Reset Log",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.nextChange",
+        "title": "Next Change",
+        "category": "Redzone",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "redzone.previousChange",
+        "title": "Previous Change",
+        "category": "Redzone",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "redzone.reviewNext",
+        "title": "Review Next File",
+        "category": "Redzone",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "redzone.toggleAutoStart",
+        "title": "Auto-start Review on Open: On",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleAutoStartOff",
+        "title": "Auto-start Review on Open: Off",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleOpenNext",
+        "title": "Open Next File After Review: On",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleOpenNextOff",
+        "title": "Open Next File After Review: Off",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleJumpToNextHunk",
+        "title": "Jump to Next Change After Keep / Undo: On",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleJumpToNextHunkOff",
+        "title": "Jump to Next Change After Keep / Undo: Off",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleExpandFiles",
+        "title": "Expand Files in the List: On",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleExpandFilesOff",
+        "title": "Expand Files in the List: Off",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleKeepOnCommit",
+        "title": "Keep on Commit: On",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleKeepOnCommitOff",
+        "title": "Keep on Commit: Off",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.removeHooks",
+        "title": "Remove Claude Code Hooks",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.installHooks",
+        "title": "Install Claude Code Hooks for This Project",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.sendSelection",
+        "title": "Send Selection to Claude",
+        "category": "Redzone",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "redzone.sendHunk",
+        "title": "Send Change to Claude",
+        "category": "Redzone",
+        "icon": {
+          "light": "media/icons/send.svg",
+          "dark": "media/icons/send.svg"
+        }
+      },
+      {
+        "command": "redzone.sendFile",
+        "title": "Send File to Claude",
+        "category": "Redzone",
+        "icon": {
+          "light": "media/icons/send.svg",
+          "dark": "media/icons/send.svg"
+        }
+      },
+      {
+        "command": "redzone.dockBelowClaude",
+        "title": "Place Below Claude Code",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleSelectionButton",
+        "title": "Send to Claude Button over a Selection: On",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleSelectionButtonOff",
+        "title": "Send to Claude Button over a Selection: Off",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleRespectGitignore",
+        "title": "Skip Git-Ignored Files: On",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.toggleRespectGitignoreOff",
+        "title": "Skip Git-Ignored Files: Off",
+        "category": "Redzone"
+      },
+      {
+        "command": "redzone.sendSelectionMenu",
+        "title": "RZ: Send Selection to Claude"
+      },
+      {
+        "command": "redzone.sendFileMenu",
+        "title": "RZ: Send File to Claude"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "redzone.startSession",
+          "when": "!redzone.sessionActive"
+        },
+        {
+          "command": "redzone.finishSession",
+          "when": "redzone.sessionActive"
+        },
+        {
+          "command": "redzone.resetSession",
+          "when": "redzone.sessionActive"
+        },
+        {
+          "command": "redzone.openDiff",
+          "when": "redzone.sessionActive"
+        },
+        {
+          "command": "redzone.openVersion",
+          "when": "false"
+        },
+        {
+          "command": "redzone.restoreVersion",
+          "when": "false"
+        },
+        {
+          "command": "redzone.acceptFile",
+          "when": "redzone.sessionActive"
+        },
+        {
+          "command": "redzone.rejectFile",
+          "when": "redzone.sessionActive"
+        },
+        {
+          "command": "redzone.acceptHunk",
+          "when": "redzone.sessionActive"
+        },
+        {
+          "command": "redzone.rejectHunk",
+          "when": "redzone.sessionActive"
+        },
+        {
+          "command": "redzone.acceptAll",
+          "when": "redzone.sessionActive"
+        },
+        {
+          "command": "redzone.rejectAll",
+          "when": "redzone.sessionActive"
+        },
+        {
+          "command": "redzone.refresh",
+          "when": "redzone.sessionActive"
+        },
+        {
+          "command": "redzone.nextChange",
+          "when": "redzone.hasPending"
+        },
+        {
+          "command": "redzone.previousChange",
+          "when": "redzone.hasPending"
+        },
+        {
+          "command": "redzone.reviewNext",
+          "when": "redzone.hasPending"
+        },
+        {
+          "command": "redzone.toggleAutoStart",
+          "when": "redzone.autoStart"
+        },
+        {
+          "command": "redzone.toggleAutoStartOff",
+          "when": "!redzone.autoStart"
+        },
+        {
+          "command": "redzone.toggleOpenNext",
+          "when": "redzone.openNext"
+        },
+        {
+          "command": "redzone.toggleOpenNextOff",
+          "when": "!redzone.openNext"
+        },
+        {
+          "command": "redzone.toggleJumpToNextHunk",
+          "when": "redzone.jumpToNextHunk"
+        },
+        {
+          "command": "redzone.toggleJumpToNextHunkOff",
+          "when": "!redzone.jumpToNextHunk"
+        },
+        {
+          "command": "redzone.toggleExpandFiles",
+          "when": "redzone.expandFiles"
+        },
+        {
+          "command": "redzone.toggleExpandFilesOff",
+          "when": "!redzone.expandFiles"
+        },
+        {
+          "command": "redzone.toggleKeepOnCommit",
+          "when": "redzone.keepOnCommit"
+        },
+        {
+          "command": "redzone.toggleKeepOnCommitOff",
+          "when": "!redzone.keepOnCommit"
+        },
+        {
+          "command": "redzone.sendSelection",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "redzone.sendHunk",
+          "when": "redzone.activeFilePending"
+        },
+        {
+          "command": "redzone.sendFile",
+          "when": "resourceScheme == file || resourceScheme == redzone"
+        },
+        {
+          "command": "redzone.toggleSelectionButton",
+          "when": "redzone.selectionButton"
+        },
+        {
+          "command": "redzone.toggleSelectionButtonOff",
+          "when": "!redzone.selectionButton"
+        },
+        {
+          "command": "redzone.toggleRespectGitignore",
+          "when": "redzone.respectGitignore"
+        },
+        {
+          "command": "redzone.toggleRespectGitignoreOff",
+          "when": "!redzone.respectGitignore"
+        },
+        {
+          "command": "redzone.sendSelectionMenu",
+          "when": "false"
+        },
+        {
+          "command": "redzone.sendFileMenu",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "redzone.reviewNext",
+          "when": "view == redzone.changes && redzone.hasPending",
+          "group": "navigation@0"
+        },
+        {
+          "command": "redzone.acceptAll",
+          "when": "view == redzone.changes && redzone.sessionActive",
+          "group": "navigation@1"
+        },
+        {
+          "command": "redzone.rejectAll",
+          "when": "view == redzone.changes && redzone.sessionActive",
+          "group": "navigation@2"
+        },
+        {
+          "command": "redzone.refresh",
+          "when": "view == redzone.changes && redzone.sessionActive",
+          "group": "navigation@3"
+        },
+        {
+          "command": "redzone.finishSession",
+          "when": "view == redzone.changes && redzone.sessionActive",
+          "group": "navigation@4"
+        },
+        {
+          "command": "redzone.resetSession",
+          "when": "view == redzone.changes && redzone.sessionActive",
+          "group": "1_session@1"
+        },
+        {
+          "command": "redzone.showLog",
+          "when": "view == redzone.changes",
+          "group": "4_info@1"
+        },
+        {
+          "command": "redzone.clearLog",
+          "when": "view == redzone.changes",
+          "group": "4_info@2"
+        },
+        {
+          "command": "redzone.toggleAutoStart",
+          "when": "view == redzone.changes && redzone.autoStart",
+          "group": "2_settings@1"
+        },
+        {
+          "command": "redzone.toggleAutoStartOff",
+          "when": "view == redzone.changes && !redzone.autoStart",
+          "group": "2_settings@1"
+        },
+        {
+          "command": "redzone.toggleOpenNext",
+          "when": "view == redzone.changes && redzone.openNext",
+          "group": "2_settings@3"
+        },
+        {
+          "command": "redzone.toggleOpenNextOff",
+          "when": "view == redzone.changes && !redzone.openNext",
+          "group": "2_settings@3"
+        },
+        {
+          "command": "redzone.toggleJumpToNextHunk",
+          "when": "view == redzone.changes && redzone.jumpToNextHunk",
+          "group": "2_settings@4"
+        },
+        {
+          "command": "redzone.toggleJumpToNextHunkOff",
+          "when": "view == redzone.changes && !redzone.jumpToNextHunk",
+          "group": "2_settings@4"
+        },
+        {
+          "command": "redzone.toggleExpandFiles",
+          "when": "view == redzone.changes && redzone.expandFiles",
+          "group": "2_settings@5"
+        },
+        {
+          "command": "redzone.toggleExpandFilesOff",
+          "when": "view == redzone.changes && !redzone.expandFiles",
+          "group": "2_settings@5"
+        },
+        {
+          "command": "redzone.toggleKeepOnCommit",
+          "when": "view == redzone.changes && redzone.keepOnCommit",
+          "group": "2_settings@2"
+        },
+        {
+          "command": "redzone.toggleKeepOnCommitOff",
+          "when": "view == redzone.changes && !redzone.keepOnCommit",
+          "group": "2_settings@2"
+        },
+        {
+          "command": "redzone.removeHooks",
+          "when": "view == redzone.changes",
+          "group": "3_hooks@2"
+        },
+        {
+          "command": "redzone.installHooks",
+          "when": "view == redzone.changes",
+          "group": "3_hooks@1"
+        },
+        {
+          "command": "redzone.dockBelowClaude",
+          "when": "view == redzone.changes",
+          "group": "5_location@1"
+        },
+        {
+          "command": "redzone.toggleSelectionButton",
+          "when": "view == redzone.changes && redzone.selectionButton",
+          "group": "2_settings@6"
+        },
+        {
+          "command": "redzone.toggleSelectionButtonOff",
+          "when": "view == redzone.changes && !redzone.selectionButton",
+          "group": "2_settings@6"
+        },
+        {
+          "command": "redzone.toggleRespectGitignore",
+          "when": "view == redzone.changes && redzone.respectGitignore",
+          "group": "2_settings@7"
+        },
+        {
+          "command": "redzone.toggleRespectGitignoreOff",
+          "when": "view == redzone.changes && !redzone.respectGitignore",
+          "group": "2_settings@7"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "redzone.acceptFile",
+          "when": "view == redzone.changes && viewItem =~ /^file\\.pending/",
+          "group": "inline@1"
+        },
+        {
+          "command": "redzone.rejectFile",
+          "when": "view == redzone.changes && viewItem =~ /^file\\.pending/",
+          "group": "inline@2"
+        },
+        {
+          "command": "redzone.restoreVersion",
+          "when": "view == redzone.changes && viewItem == version",
+          "group": "inline@1"
+        },
+        {
+          "command": "redzone.restoreVersion",
+          "when": "view == redzone.changes && viewItem == version",
+          "group": "navigation@1"
+        },
+        {
+          "command": "redzone.openDiff",
+          "when": "view == redzone.changes && viewItem =~ /^file\\.pending/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "redzone.acceptFile",
+          "when": "view == redzone.changes && viewItem =~ /^file\\.pending/",
+          "group": "navigation@2"
+        },
+        {
+          "command": "redzone.rejectFile",
+          "when": "view == redzone.changes && viewItem =~ /^file\\.pending/",
+          "group": "navigation@3"
+        },
+        {
+          "command": "redzone.openDiff",
+          "when": "view == redzone.changes && viewItem =~ /^hunk\\.pending/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "redzone.acceptHunk",
+          "when": "view == redzone.changes && viewItem =~ /^hunk\\.pending/",
+          "group": "inline@1"
+        },
+        {
+          "command": "redzone.rejectHunk",
+          "when": "view == redzone.changes && viewItem =~ /^hunk\\.pending/",
+          "group": "inline@2"
+        },
+        {
+          "command": "redzone.acceptHunk",
+          "when": "view == redzone.changes && viewItem =~ /^hunk\\.pending/",
+          "group": "navigation@2"
+        },
+        {
+          "command": "redzone.rejectHunk",
+          "when": "view == redzone.changes && viewItem =~ /^hunk\\.pending/",
+          "group": "navigation@3"
+        },
+        {
+          "command": "redzone.sendFile",
+          "when": "view == redzone.changes && viewItem == file.pending",
+          "group": "inline@3"
+        },
+        {
+          "command": "redzone.sendHunk",
+          "when": "view == redzone.changes && viewItem == hunk.pending",
+          "group": "inline@3"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "redzone.sendSelection",
+          "when": "editorHasSelection && resourceScheme == file",
+          "group": "navigation@87"
+        },
+        {
+          "command": "redzone.previousChange",
+          "when": "redzone.activeFilePending",
+          "group": "navigation@88"
+        },
+        {
+          "command": "redzone.nextChange",
+          "when": "redzone.activeFilePending",
+          "group": "navigation@89"
+        },
+        {
+          "command": "redzone.acceptHunk",
+          "when": "redzone.activeFilePending",
+          "group": "navigation@90"
+        },
+        {
+          "command": "redzone.rejectHunk",
+          "when": "redzone.activeFilePending",
+          "group": "navigation@91"
+        },
+        {
+          "command": "redzone.acceptFile",
+          "when": "redzone.activeFilePending",
+          "group": "navigation@92"
+        },
+        {
+          "command": "redzone.rejectFile",
+          "when": "redzone.activeFilePending",
+          "group": "navigation@93"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "redzone.sendSelectionMenu",
+          "when": "editorHasSelection && resourceScheme == file",
+          "group": "navigation@-2"
+        },
+        {
+          "command": "redzone.sendFileMenu",
+          "when": "resourceScheme == file",
+          "group": "navigation@-1"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "redzone.sendFileMenu",
+          "when": "resourceScheme == file",
+          "group": "navigation@-1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Redzone",
+      "properties": {
+        "redzone.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable Redzone."
+        },
+        "redzone.maxFileSize": {
+          "type": "number",
+          "default": 2097152,
+          "minimum": 1024,
+          "description": "Maximum size in bytes of a file that is snapshotted and reviewed. Larger files are skipped (and the reason is logged)."
+        },
+        "redzone.excludePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/node_modules/**",
+            "**/.git/**",
+            "**/dist/**",
+            "**/build/**",
+            "**/coverage/**",
+            "**/.next/**",
+            "**/.nuxt/**",
+            "**/.turbo/**",
+            "**/vendor/**",
+            "**/out/**",
+            "**/.venv/**",
+            "**/__pycache__/**"
+          ],
+          "description": "Glob patterns (relative to the workspace root) that are never snapshotted or reviewed."
+        },
+        "redzone.debounceMs": {
+          "type": "number",
+          "default": 300,
+          "minimum": 0,
+          "description": "Delay in milliseconds used to coalesce file system events."
+        },
+        "redzone.showAcceptedFiles": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a 'Kept' / 'Undone' section in the Changes view for files resolved during this session."
+        },
+        "redzone.snapshotMemoryBudget": {
+          "type": "number",
+          "default": 67108864,
+          "minimum": 0,
+          "description": "Maximum bytes of baseline content kept in memory. Content beyond this budget is spilled to a temporary directory and read back on demand."
+        },
+        "redzone.respectGitignore": {
+          "type": "boolean",
+          "default": true,
+          "description": "Skip files ignored by .gitignore (and .git/info/exclude) unless they were part of the snapshot. Keeps build output and caches produced by agents out of the review and speeds up the initial snapshot. Applies from the next session. Also toggled from the \"...\" menu of the Redzone view."
+        },
+        "redzone.openNextAfterReview": {
+          "type": "boolean",
+          "default": false,
+          "description": "After the file shown in the editor is fully kept or undone, open the next pending file automatically. Off by default: the file stays open as a plain editor. Also toggled from the \"...\" menu of the Changes view."
+        },
+        "redzone.jumpToNextHunk": {
+          "type": "boolean",
+          "default": false,
+          "description": "After Keep or Undo of a change in the file shown in the editor, move the cursor to the next change in that file (wrapping to the first one after the last). Also toggled from the \"...\" menu of the Changes view."
+        },
+        "redzone.expandFiles": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the changes of each file in the Changes view right away. Turn off to keep files collapsed until you open them. Also toggled from the \"...\" menu of the Changes view."
+        },
+        "redzone.keepOnCommit": {
+          "type": "boolean",
+          "default": true,
+          "description": "When a git commit contains a file that is waiting for review, keep that file (its current state counts as accepted). Whoever made the commit. Also toggled from the \"...\" menu of the Redzone view."
+        },
+        "redzone.autoStartSession": {
+          "type": "boolean",
+          "default": true,
+          "description": "Start a review session automatically when a folder is opened (the snapshot is taken in the background; no prompts, no focus change). Also toggled from the \"...\" menu of the Changes view."
+        },
+        "redzone.inlineDiff": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show review diffs in the **inline** layout (like Cursor): removed lines appear as real red lines inside your editable file, added lines in green, with Keep / Undo below each change. VS Code only offers this through the global `diffEditor.renderSideBySide` setting, so it is switched while a review diff is open and restored afterwards (also after a crash). Turn off for side-by-side diffs."
+        },
+        "redzone.codeLensStyle": {
+          "type": "string",
+          "enum": [
+            "color",
+            "icons"
+          ],
+          "default": "color",
+          "enumDescriptions": [
+            "Coloured markers in the buttons below each change: a green dot for Keep, a red dot for Undo.",
+            "Plain theme icons (one colour, set by the theme's editorCodeLens.foreground)."
+          ],
+          "description": "Look of the Keep / Undo buttons below each change. The colour of CodeLens text itself cannot be set per button by extensions; the coloured style uses coloured symbols instead."
+        },
+        "redzone.diffView": {
+          "type": "string",
+          "enum": [
+            "always",
+            "off"
+          ],
+          "default": "always",
+          "enumDescriptions": [
+            "During a session every file you open is shown in the review view. Without changes it looks and edits like a normal editor; when the agent changes it, removed lines appear in red and added lines in green right there, with no tab switching while the agent works.",
+            "Never switch automatically; open a file's review diff from the Changes list."
+          ],
+          "description": "How files are shown during a review session."
+        },
+        "redzone.autoInstallHooks": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "always",
+            "never"
+          ],
+          "default": "ask",
+          "enumDescriptions": [
+            "Ask once per project; the answer 'Always Install' switches this setting to 'always'.",
+            "Install the Claude Code hooks into each project's .claude/settings.local.json (kept out of git) automatically when a session starts.",
+            "Never install hooks automatically."
+          ],
+          "description": "Installing the Claude Code hooks that let the extension tell Claude's changes from yours. Claude Code must be restarted once in a project after its hooks are installed."
+        },
+        "redzone.selectionButton": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a \"Send to Claude\" button above the selected text (10+ characters; it appears when the selection stops changing). It puts @file#lines into the Claude Code chat. Also toggled from the \"...\" menu of the Redzone view."
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "redzone.acceptHunk",
+        "key": "ctrl+alt+y",
+        "mac": "cmd+alt+y",
+        "when": "editorTextFocus && redzone.activeFilePending"
+      },
+      {
+        "command": "redzone.rejectHunk",
+        "key": "ctrl+alt+n",
+        "mac": "cmd+alt+n",
+        "when": "editorTextFocus && redzone.activeFilePending"
+      },
+      {
+        "command": "redzone.acceptFile",
+        "key": "ctrl+alt+shift+y",
+        "mac": "cmd+alt+shift+y",
+        "when": "editorTextFocus && redzone.activeFilePending"
+      },
+      {
+        "command": "redzone.rejectFile",
+        "key": "ctrl+alt+shift+n",
+        "mac": "cmd+alt+shift+n",
+        "when": "editorTextFocus && redzone.activeFilePending"
+      },
+      {
+        "command": "redzone.nextChange",
+        "key": "ctrl+alt+.",
+        "mac": "cmd+alt+.",
+        "when": "editorTextFocus && redzone.hasPending"
+      },
+      {
+        "command": "redzone.previousChange",
+        "key": "ctrl+alt+,",
+        "mac": "cmd+alt+,",
+        "when": "editorTextFocus && redzone.hasPending"
+      }
+    ],
+    "configurationDefaults": {
+      "workbench.colorCustomizations": {
+        "diffEditor.insertedLineBackground": "#2ea04326",
+        "diffEditor.insertedTextBackground": "#2ea04340",
+        "diffEditor.removedLineBackground": "#f8514926",
+        "diffEditor.removedTextBackground": "#f8514940",
+        "diffEditorOverview.insertedForeground": "#2ea043cc",
+        "diffEditorOverview.removedForeground": "#f85149cc"
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p . --noEmit && node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "vitest run",
+    "test:integration": "node esbuild.mjs && node ./test/integration/run.mjs",
+    "package": "vsce package",
+    "vscode:prepublish": "npm run compile"
+  },
+  "dependencies": {
+    "diff": "^7.0.0",
+    "ignore": "^5.3.2",
+    "minimatch": "^9.0.5"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/diff": "^7.0.2",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.24.0",
+    "mocha": "^12.0.3",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  },
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#141824",
+    "theme": "dark"
+  },
+  "keywords": [
+    "claude",
+    "claude code",
+    "review",
+    "diff",
+    "ai",
+    "keep undo",
+    "commit"
+  ]
+}

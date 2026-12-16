@@ -1,0 +1,11 @@
+**
+!dist/extension.js
+!media/icon.png
+!media/icon.svg
+!media/gutter-added.svg
+!media/gutter-removed.svg
+!media/icons/*.svg
+!package.json
+!README.md
+!LICENSE
+!CHANGELOG.md
