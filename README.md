@@ -54,8 +54,8 @@ All settings are under `redzone.*`.
 | `respectGitignore` | `true` | Skip git-ignored files |
 | `excludePatterns` | `node_modules`, `.git`, `dist`, ... | Globs that are never reviewed |
 | `maxFileSize` | `2097152` | Files larger than this (bytes) are not reviewed |
-| `openNextAfterReview` | `false` | Open the next pending file when one is done |
-| `jumpToNextHunk` | `false` | Jump to the next change after Keep / Undo |
+| `openNextAfterReview` | `true` | Open the next pending file when one is done |
+| `jumpToNextHunk` | `true` | Jump to the next change after Keep / Undo |
 | `inlineDiff` | `true` | Inline diff instead of side-by-side |
 | `diffView` | `always` | `always` shows every opened file in the review view, `off` opens diffs only from the list |
 | `codeLensStyle` | `color` | Keep / Undo buttons as `color` dots or plain `icons` |

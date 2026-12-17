@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.2.0]
+
+- **Open next file after review** and **Jump to next change after Keep / Undo** are on by default (`redzone.openNextAfterReview`, `redzone.jumpToNextHunk`). Turn them off in settings or from the Redzone menu.
+
 ## [0.1.9]
 
 - **Send to Claude button over a selection is off by default** (`redzone.selectionButton`). Turn it on in settings or from the Redzone menu.

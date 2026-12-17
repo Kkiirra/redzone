@@ -2,7 +2,7 @@
   "name": "redzone",
   "displayName": "Redzone – Review Claude Code Changes",
   "description": "Review what Claude changed, before you commit. Native diffs with Keep / Undo per change or per file; your own edits, formatters and git never show up. Does not touch git.",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "publisher": "kiryl-kazlavets",
   "author": {
     "name": "Kiryl Kazlavets"
@@ -751,12 +751,12 @@
         },
         "redzone.openNextAfterReview": {
           "type": "boolean",
-          "default": false,
-          "description": "After the file shown in the editor is fully kept or undone, open the next pending file automatically. Off by default: the file stays open as a plain editor. Also toggled from the \"...\" menu of the Changes view."
+          "default": true,
+          "description": "After the file shown in the editor is fully kept or undone, open the next pending file automatically. Turn off to keep the file open as a plain editor. Also toggled from the \"...\" menu of the Changes view."
         },
         "redzone.jumpToNextHunk": {
           "type": "boolean",
-          "default": false,
+          "default": true,
           "description": "After Keep or Undo of a change in the file shown in the editor, move the cursor to the next change in that file (wrapping to the first one after the last). Also toggled from the \"...\" menu of the Changes view."
         },
         "redzone.expandFiles": {
