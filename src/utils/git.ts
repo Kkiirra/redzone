@@ -133,14 +133,28 @@ export interface Checkout {
   to: string;
 }
 
-/** The newest line of HEAD's reflog as a checkout (`git checkout`, `git switch`), or undefined if it is anything else. */
-export function lastCheckout(gitDir: string): Checkout | undefined {
+/** How far back in HEAD's reflog a checkout still counts as "the switch that just happened". */
+const CHECKOUT_LOOKBACK_LINES = 50;
+const CHECKOUT_MAX_AGE_S = 600;
+
+/**
+ * The newest checkout (`git checkout`, `git switch`) in HEAD's reflog, or undefined if there is none lately.
+ * Later lines (a commit, a reset) may follow it: one Bash call often does `checkout && add && commit`, and the
+ * files the checkout rewrote are still the checkout's.
+ */
+export function lastCheckout(gitDir: string, nowMs: number = Date.now()): Checkout | undefined {
   try {
     const lines = fs.readFileSync(path.join(gitDir, 'logs', 'HEAD'), 'utf8').split('\n').filter(Boolean);
-    const line = lines[lines.length - 1];
-    if (line === undefined || !/\tcheckout: moving from /.test(line)) return undefined;
-    const [from, to] = line.split(' ');
-    return from && to ? { from, to } : undefined;
+    for (const line of lines.slice(-CHECKOUT_LOOKBACK_LINES).reverse()) {
+      // "<from> <to> Name <email> <unix seconds> <tz>\t<message>"
+      const tab = line.indexOf('\t');
+      if (tab < 0 || !line.slice(tab + 1).startsWith('checkout: moving from ')) continue;
+      const seconds = Number(/ (\d+) [+-]\d{4}$/.exec(line.slice(0, tab))?.[1]);
+      if (Number.isFinite(seconds) && nowMs / 1000 - seconds > CHECKOUT_MAX_AGE_S) return undefined;
+      const [from, to] = line.split(' ');
+      return from && to ? { from, to } : undefined;
+    }
+    return undefined;
   } catch {
     return undefined;
   }

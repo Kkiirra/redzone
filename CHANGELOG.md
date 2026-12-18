@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.2.2]
+
+- Fix: a checkout followed by a commit in the same Bash command (`git checkout development && git add … && git commit`) still listed every file git rewrote as an agent change, because only the newest reflog entry was checked and by then it was the commit. The latest recent checkout is now found even when commits follow it.
+
 ## [0.2.1]
 
 - Fix: switching git branches while Claude Code was running a Bash command (for example `git checkout -b` right after an edit script) listed every file git rewrote as an agent change, so a 3-file edit showed up as dozens of changes. Changes are now held back while git is busy (`.git/index.lock`), and after a checkout the files whose content is just the new branch's are taken out of the review. Your agent's own edits stay listed.

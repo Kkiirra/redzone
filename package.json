@@ -2,7 +2,7 @@
   "name": "redzone",
   "displayName": "Redzone – Review Claude Code Changes",
   "description": "Review what Claude changed, before you commit. Native diffs with Keep / Undo per change or per file; your own edits, formatters and git never show up. Does not touch git.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "kiryl-kazlavets",
   "author": {
     "name": "Kiryl Kazlavets"
