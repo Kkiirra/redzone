@@ -7,6 +7,7 @@ import { TieredSnapshotStorage } from '../storage/snapshot-storage';
 import { sessionDirName } from '../storage/spill-sessions';
 import { debounce, Debounced } from '../utils/debounce';
 import { mapLimit } from '../utils/file-utils';
+import { blobText, findGitDir, lastCheckout } from '../utils/git';
 import { toRelative } from '../utils/path-utils';
 import { WhyLog } from '../utils/why-log';
 import { ChangeObserver } from './change-observer';
@@ -207,6 +208,41 @@ export class ReviewManager {
     this.deps.attribution.noteBranchSwitch?.();
     await this.flush();
     await this.observer?.recheckNow();
+    await this.settleCheckout();
+  }
+
+  /**
+   * A checkout during a Bash call looks like that call's work, so git's rewrites were listed as the agent's.
+   * Take them back out: a listed file whose baseline is the old commit's text and whose content is the new
+   * commit's text was changed by the switch alone.
+   */
+  private async settleCheckout(): Promise<void> {
+    const root = this.root;
+    const snaps = this.snapshots;
+    const observer = this.observer;
+    const gitDir = root ? findGitDir(root) : undefined;
+    if (!root || !snaps || !observer || !gitDir || this.state.entries.size === 0) return;
+    let checkout = lastCheckout(gitDir);
+    if (!checkout) {
+      await new Promise((r) => setTimeout(r, 300)); // .git/HEAD is written just before the reflog line
+      checkout = lastCheckout(gitDir);
+    }
+    if (!checkout) return;
+    const { from, to } = checkout;
+    let settled = 0;
+    await mapLimit([...this.state.entries.values()], 8, async (entry) => {
+      try {
+        const current = entry.status === 'deleted' ? undefined : entry.diff.currentContent;
+        const [oldText, newText] = await Promise.all([blobText(root, from, entry.path), blobText(root, to, entry.path)]);
+        if (newText !== current || (await snaps.getBaseline(entry.path)) !== oldText) return;
+        await snaps.setBaseline(entry.path, current);
+        await observer.evaluate(entry.path);
+        settled++;
+      } catch (e) {
+        this.logger.warn(`Could not settle "${entry.path}" after the branch switch: ${e}`);
+      }
+    });
+    if (settled) this.logger.info(`Branch switch: ${settled} file(s) rewritten by git taken out of the review`);
   }
 
   /** The user saved `rel` in an editor: the write that follows is theirs. */

@@ -1,5 +1,7 @@
+import * as fs from 'fs';
 import * as path from 'path';
 import { AgentEvent, AttributionPolicy, Verdict } from '../core/attribution';
+import { findGitDir } from '../utils/git';
 import { toRelative } from '../utils/path-utils';
 
 interface Window {
@@ -42,6 +44,7 @@ export class AgentActivity implements AttributionPolicy {
   private seen = new Set<string>();
   private userSaves = new Map<string, number>();
   private branchSwitchedAt?: number;
+  private gitDir?: string;
 
   constructor(
     /** How long a change with no matching call stays "unknown", since hook events may still be on the way. */
@@ -51,6 +54,7 @@ export class AgentActivity implements AttributionPolicy {
 
   reset(root: string): void {
     this.root = root;
+    this.gitDir = findGitDir(root);
     this.windows = [];
     this.seen.clear();
     this.userSaves.clear();
@@ -104,6 +108,11 @@ export class AgentActivity implements AttributionPolicy {
     }
   }
 
+  /** git holds .git/index.lock for as long as a checkout, merge or similar rewrites the working tree. */
+  private gitBusy(): boolean {
+    return this.gitDir !== undefined && fs.existsSync(path.join(this.gitDir, 'index.lock'));
+  }
+
   noteBranchSwitch(): void {
     this.branchSwitchedAt = this.now();
   }
@@ -139,8 +148,9 @@ export class AgentActivity implements AttributionPolicy {
     // 2. you just saved it in an editor: yours, even with a Bash/MCP call running
     const saved = this.userSaves.get(rel);
     if (saved !== undefined && Math.abs(mtimeMs - saved) <= USER_SAVE_TOLERANCE_MS) return 'other';
-    // 3. a tool call that may touch any file
-    if (this.windows.some((w) => w.rel === undefined && inWindow(w))) return 'claude';
+    // 3. a tool call that may touch any file, unless git is mid-operation: a checkout rewrites files
+    // while the Bash call that runs it is open, so wait until it is done (the branch switch then settles it)
+    if (this.windows.some((w) => w.rel === undefined && inWindow(w))) return this.gitBusy() ? 'unknown' : 'claude';
     if (this.branchSwitchedAt !== undefined && now - this.branchSwitchedAt < BRANCH_SWITCH_MS) return 'other';
     return now - mtimeMs < this.graceMs ? 'unknown' : 'other';
   }

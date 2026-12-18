@@ -126,3 +126,32 @@ export async function pathsNotInHead(root: string, paths: string[]): Promise<str
   }
   return paths.filter((p) => !inHead.has(p));
 }
+
+/** A branch switch recorded in HEAD's reflog: the commits HEAD moved from and to. */
+export interface Checkout {
+  from: string;
+  to: string;
+}
+
+/** The newest line of HEAD's reflog as a checkout (`git checkout`, `git switch`), or undefined if it is anything else. */
+export function lastCheckout(gitDir: string): Checkout | undefined {
+  try {
+    const lines = fs.readFileSync(path.join(gitDir, 'logs', 'HEAD'), 'utf8').split('\n').filter(Boolean);
+    const line = lines[lines.length - 1];
+    if (line === undefined || !/\tcheckout: moving from /.test(line)) return undefined;
+    const [from, to] = line.split(' ');
+    return from && to ? { from, to } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The text of `rel` (relative to `root`, POSIX) as `rev` has it; undefined when that commit has no such file
+ * or git could not tell.
+ */
+export function blobText(root: string, rev: string, rel: string): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    execFile('git', ['show', `${rev}:./${rel}`], { cwd: root, maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => resolve(error ? undefined : stdout));
+  });
+}

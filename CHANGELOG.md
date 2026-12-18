@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.2.1]
+
+- Fix: switching git branches while Claude Code was running a Bash command (for example `git checkout -b` right after an edit script) listed every file git rewrote as an agent change, so a 3-file edit showed up as dozens of changes. Changes are now held back while git is busy (`.git/index.lock`), and after a checkout the files whose content is just the new branch's are taken out of the review. Your agent's own edits stay listed.
+
 ## [0.2.0]
 
 - **Open next file after review** and **Jump to next change after Keep / Undo** are on by default (`redzone.openNextAfterReview`, `redzone.jumpToNextHunk`). Turn them off in settings or from the Redzone menu.

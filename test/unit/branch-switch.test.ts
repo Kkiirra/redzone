@@ -103,3 +103,68 @@ describe('switching branches', () => {
     expect(t.manager.getEntry('b.ts')).toBeUndefined();
   });
 });
+
+describe('a checkout during a Bash call', () => {
+  it('is not listed as the agent\'s; the agent\'s own edit stays', async () => {
+    const { execFileSync } = await import('child_process');
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'bash-co-'));
+    const root = path.join(base, 'ws');
+    fs.mkdirSync(root, { recursive: true });
+    const git = (...a: string[]) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { cwd: root, stdio: 'pipe' });
+    git('init', '-q', '-b', 'master');
+    fs.writeFileSync(path.join(root, 'mine.txt'), 'one\n');
+    fs.writeFileSync(path.join(root, 'migr.txt'), 'master\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'master');
+    git('checkout', '-q', '-b', 'development');
+    fs.writeFileSync(path.join(root, 'migr.txt'), 'development\n');
+    fs.writeFileSync(path.join(root, 'gone.txt'), 'only on development\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'dev');
+    git('checkout', '-q', 'master');
+
+    const manager = new ReviewManager({
+      getConfig: () => ({ ...DEFAULT_CONFIG, debounceMs: 5 }),
+      spillDir: path.join(base, 'spill'),
+      attribution: new AgentActivity(60),
+      recheckMs: 120,
+    });
+    cleanup = () => {
+      void manager.dispose();
+      fs.rmSync(base, { recursive: true, force: true });
+    };
+    await manager.startSession(root);
+    await sleep(80);
+    const ev = { tool: 'Bash', id: 'b1', cwd: root };
+    manager.ingestAgentEvent({ ...ev, t: Date.now(), ev: 'pre' });
+    fs.writeFileSync(path.join(root, 'mine.txt'), 'one\nagent\n'); // the script's own edit
+    git('checkout', '-q', '-b', 'fix', 'development'); // carries it over, rewrites migr.txt, adds gone.txt
+    for (const f of ['mine.txt', 'migr.txt', 'gone.txt']) manager.notifyPathEvent(path.join(root, f));
+    await manager.flush();
+    expect(manager.getEntry('migr.txt')).toBeDefined(); // listed for now: the Bash call is open
+    await manager.noteBranchSwitch();
+    expect(manager.getEntry('migr.txt')).toBeUndefined();
+    expect(manager.getEntry('gone.txt')).toBeUndefined();
+    expect(manager.getEntry('mine.txt')?.status).toBe('modified');
+  });
+});
+
+describe('git busy (index.lock) during a Bash call', () => {
+  it('waits instead of blaming the Bash call; a file tool is not delayed', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lock-'));
+    cleanup = () => fs.rmSync(root, { recursive: true, force: true });
+    fs.mkdirSync(path.join(root, '.git'));
+    const a = new AgentActivity(60);
+    a.reset(root);
+    const t = Date.now();
+    a.ingest({ t, ev: 'pre', tool: 'Bash', id: 'b', cwd: root });
+    a.ingest({ t, ev: 'pre', tool: 'Edit', id: 'e', cwd: root, file: path.join(root, 'x.ts') });
+    expect(a.classify('y.ts', t)).toBe('claude');
+    fs.writeFileSync(path.join(root, '.git', 'index.lock'), '');
+    expect(a.classify('y.ts', t)).toBe('unknown');
+    expect(a.classify('x.ts', t)).toBe('claude');
+    fs.rmSync(path.join(root, '.git', 'index.lock'));
+    expect(a.classify('y.ts', t)).toBe('claude');
+  });
+});

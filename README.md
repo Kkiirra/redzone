@@ -23,8 +23,6 @@ touches git.
 - [Claude Code for VS Code](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)
 - Node.js on your PATH (runs the hook script)
 
-Tested on macOS. Linux and Windows should work, but I haven't tried them yet. 🐸
-
 ## Getting started
 
 Install Redzone from the Marketplace and open a project. A session starts on its own. The first time, Redzone offers to
